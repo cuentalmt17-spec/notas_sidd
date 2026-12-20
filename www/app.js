@@ -25,27 +25,15 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
 }
 
-// --- Seguridad / Bloqueo Biométrico ---
+// --- Seguridad / Bloqueo Biométrico (capacitor-native-biometric) ---
 function isBiometricEnabled() {
   return localStorage.getItem(BIOMETRIC_KEY) === 'true';
 }
 
 function getBiometricPlugin() {
   const cap = window.Capacitor;
-  if (!cap) return null;
-  if (cap.Plugins) {
-    // @aparajita/capacitor-biometric-auth se registra como BiometricAuthNative en Android
-    if (cap.Plugins.BiometricAuthNative) return cap.Plugins.BiometricAuthNative;
-    if (cap.Plugins.BiometricAuth) return cap.Plugins.BiometricAuth;
-  }
-  if (typeof cap.registerPlugin === 'function') {
-    try {
-      return cap.registerPlugin('BiometricAuthNative');
-    } catch {
-      return null;
-    }
-  }
-  return null;
+  if (!cap || !cap.Plugins) return null;
+  return cap.Plugins.NativeBiometric || null;
 }
 
 function updateSecurityUi() {
@@ -57,18 +45,18 @@ function updateSecurityUi() {
 }
 
 async function promptBiometricAuth(reason = 'Desbloqueá Notasidd') {
-  const BiometricAuth = getBiometricPlugin();
-  if (!BiometricAuth || typeof BiometricAuth.authenticate !== 'function') {
+  const NativeBiometric = getBiometricPlugin();
+  if (!NativeBiometric || typeof NativeBiometric.verifyIdentity !== 'function') {
     return { ok: false, reason: 'unavailable' };
   }
   try {
-    await BiometricAuth.authenticate({
+    await NativeBiometric.verifyIdentity({
       reason,
-      cancelTitle: 'Cancelar',
-      allowDeviceCredential: true,
-      iosFallbackTitle: 'Usar código',
-      androidTitle: 'Notasidd',
-      androidSubtitle: reason
+      title: 'Notasidd',
+      subtitle: 'Verificá tu identidad',
+      description: reason,
+      useFallback: true,
+      maxAttempts: 5
     });
     return { ok: true };
   } catch (err) {
@@ -113,8 +101,8 @@ document.getElementById('biometric-toggle').addEventListener('change', async (e)
   const wantEnable = toggle.checked;
 
   if (wantEnable) {
-    const BiometricAuth = getBiometricPlugin();
-    if (!BiometricAuth) {
+    const NativeBiometric = getBiometricPlugin();
+    if (!NativeBiometric) {
       toggle.checked = false;
       showToast('Plugin de huella no detectado');
       return;
@@ -134,7 +122,6 @@ document.getElementById('biometric-toggle').addEventListener('change', async (e)
   updateSecurityUi();
 });
 
-// Volver a pedir huella al regresar a la app después de minimizarla
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && isBiometricEnabled()) {
     enforceLock();
