@@ -9,7 +9,7 @@
 <body>
   <header>
     <h1>Notasidd</h1>
-    <span id="version-badge">v1.0.1</span>
+    <span id="version-badge">v1.0.3</span>
   </header>
 
   <nav class="tabs">
@@ -37,14 +37,22 @@
     <div id="links-list" class="list"></div>
   </main>
 
-  <!-- Banner de actualización -->
+  <!-- Modal de actualización integrada -->
   <div id="update-modal" class="modal hidden">
     <div class="modal-box">
-      <h3>Nueva actualización disponible</h3>
+      <h3>Nueva actualización</h3>
       <p id="update-text"></p>
+
+      <div id="download-progress-wrap" class="progress-wrap hidden">
+        <div class="progress-bar">
+          <div id="download-progress-fill" class="progress-fill"></div>
+        </div>
+        <span id="download-status">Preparando descarga...</span>
+      </div>
+
       <div class="modal-actions">
         <button id="update-later" class="btn-secondary">Después</button>
-        <a id="update-download" href="#" class="btn-primary" target="_blank">Descargar APK</a>
+        <button id="update-download-btn" class="btn-primary">Descargar</button>
       </div>
     </div>
   </div>
