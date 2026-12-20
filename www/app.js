@@ -22,7 +22,7 @@ function showToast(msg) {
   void toast.offsetWidth;
   toast.style.animation = '';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+  toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
 }
 
 // --- Seguridad / Bloqueo Biométrico ---
@@ -32,8 +32,20 @@ function isBiometricEnabled() {
 
 function getBiometricPlugin() {
   const cap = window.Capacitor;
-  if (!cap || !cap.Plugins) return null;
-  return cap.Plugins.BiometricAuth || null;
+  if (!cap) return null;
+  if (cap.Plugins) {
+    // @aparajita/capacitor-biometric-auth se registra como BiometricAuthNative en Android
+    if (cap.Plugins.BiometricAuthNative) return cap.Plugins.BiometricAuthNative;
+    if (cap.Plugins.BiometricAuth) return cap.Plugins.BiometricAuth;
+  }
+  if (typeof cap.registerPlugin === 'function') {
+    try {
+      return cap.registerPlugin('BiometricAuthNative');
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function updateSecurityUi() {
@@ -46,7 +58,7 @@ function updateSecurityUi() {
 
 async function promptBiometricAuth(reason = 'Desbloqueá Notasidd') {
   const BiometricAuth = getBiometricPlugin();
-  if (!BiometricAuth) {
+  if (!BiometricAuth || typeof BiometricAuth.authenticate !== 'function') {
     return { ok: false, reason: 'unavailable' };
   }
   try {
@@ -60,6 +72,7 @@ async function promptBiometricAuth(reason = 'Desbloqueá Notasidd') {
     });
     return { ok: true };
   } catch (err) {
+    console.log('Biometría cancelada o fallida:', err);
     return { ok: false, reason: 'failed' };
   }
 }
@@ -103,7 +116,7 @@ document.getElementById('biometric-toggle').addEventListener('change', async (e)
     const BiometricAuth = getBiometricPlugin();
     if (!BiometricAuth) {
       toggle.checked = false;
-      showToast('Disponible solo en la app Android');
+      showToast('Plugin de huella no detectado');
       return;
     }
     const result = await promptBiometricAuth('Confirmá tu huella para activar el bloqueo');
@@ -112,7 +125,7 @@ document.getElementById('biometric-toggle').addEventListener('change', async (e)
       showToast('Bloqueo con huella activado');
     } else {
       toggle.checked = false;
-      showToast('No se pudo activar el bloqueo');
+      showToast(result.reason === 'unavailable' ? 'Huella no disponible en esta versión' : 'No se pudo activar el bloqueo');
     }
   } else {
     localStorage.setItem(BIOMETRIC_KEY, 'false');
