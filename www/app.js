@@ -15,16 +15,21 @@ function showToast(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
   toast.classList.remove('hidden');
+  toast.style.animation = 'none';
+  void toast.offsetWidth; // Reinicia animación limpia
+  toast.style.animation = '';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
 }
 
-// --- Tabs ---
+// --- Tabs con transición fluida ---
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (btn.classList.contains('active')) return;
     document.querySelectorAll('.tab-btn, .tab-content').forEach(el => el.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    const target = document.getElementById(`tab-${btn.dataset.tab}`);
+    target.classList.add('active');
   });
 });
 
@@ -32,11 +37,11 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 let notes = JSON.parse(localStorage.getItem('notasidd_notes') || '[]');
 const notesList = document.getElementById('notes-list');
 
-function renderNotes() {
+function renderNotes(animate = false) {
   notesList.innerHTML = notes.length === 0
     ? '<p style="color:#93a4b8;text-align:center;font-size:0.86rem;">Todavía no hay notas.</p>'
     : notes.map((n, i) => `
-      <div class="card note-item">
+      <div class="card note-item ${animate ? 'card-enter' : ''}" style="${animate ? `animation-delay:${Math.min(i * 35, 180)}ms` : ''}">
         <h3>${escapeHtml(n.title || 'Sin título')}</h3>
         <p>${escapeHtml(n.body)}</p>
         <div class="item-actions">
@@ -56,7 +61,7 @@ document.getElementById('save-note-btn').addEventListener('click', () => {
   localStorage.setItem('notasidd_notes', JSON.stringify(notes));
   document.getElementById('note-title').value = '';
   document.getElementById('note-body').value = '';
-  renderNotes();
+  renderNotes(true);
   showToast('Nota guardada');
 });
 
@@ -67,7 +72,7 @@ window.openNoteModal = (index) => {
   document.getElementById('note-modal-title').value = note.title || '';
   document.getElementById('note-modal-body').value = note.body || '';
   document.getElementById('note-modal').classList.remove('hidden');
-  document.getElementById('note-modal-body').focus();
+  setTimeout(() => document.getElementById('note-modal-body').focus(), 80);
 };
 
 document.getElementById('note-modal-cancel').addEventListener('click', () => {
@@ -85,7 +90,7 @@ document.getElementById('note-modal-save').addEventListener('click', () => {
   localStorage.setItem('notasidd_notes', JSON.stringify(notes));
   document.getElementById('note-modal').classList.add('hidden');
   editingNoteIndex = null;
-  renderNotes();
+  renderNotes(false);
   showToast('Nota actualizada');
 });
 
@@ -109,7 +114,7 @@ window.copyNote = async (index) => {
 window.deleteNote = (index) => {
   notes.splice(index, 1);
   localStorage.setItem('notasidd_notes', JSON.stringify(notes));
-  renderNotes();
+  renderNotes(false);
 };
 
 // --- Enlaces agrupados con Favicon automático ---
@@ -126,8 +131,7 @@ function getFaviconUrl(url) {
 }
 
 function getUniqueGroups() {
-  const groups = links
-    .map(l => (l.group || 'General').trim() || 'General');
+  const groups = links.map(l => (l.group || 'General').trim() || 'General');
   return [...new Set(groups)];
 }
 
@@ -161,7 +165,7 @@ document.getElementById('link-modal-group').addEventListener('input', () => {
   renderGroupChips('modal-group-chips', 'link-modal-group');
 });
 
-function renderLinks() {
+function renderLinks(animate = false) {
   renderGroupChips('form-group-chips', 'link-group');
 
   if (links.length === 0) {
@@ -176,6 +180,7 @@ function renderLinks() {
     grouped[groupName].push({ ...l, index });
   });
 
+  let cardIdx = 0;
   linksList.innerHTML = Object.entries(grouped).map(([groupName, items]) => `
     <section class="group-section">
       <div class="group-header">
@@ -187,10 +192,12 @@ function renderLinks() {
         </span>
         <span class="group-count">${items.length}</span>
       </div>
-      ${items.map(l => `
-        <div class="card link-item">
+      ${items.map(l => {
+        const delay = animate ? Math.min((cardIdx++) * 30, 180) : 0;
+        return `
+        <div class="card link-item ${animate ? 'card-enter' : ''}" style="${animate ? `animation-delay:${delay}ms` : ''}">
           <div class="link-info">
-            <img class="link-icon" src="${getFaviconUrl(l.url)}" alt="icon" onerror="this.style.visibility='hidden'" />
+            <img class="link-icon" src="${getFaviconUrl(l.url)}" alt="icon" loading="lazy" onerror="this.style.visibility='hidden'" />
             <div class="link-text">
               <h3>${escapeHtml(l.title || 'Enlace')}</h3>
               <span>${escapeHtml(l.url)}</span>
@@ -207,7 +214,8 @@ function renderLinks() {
             <button class="btn-danger" onclick="deleteLink(${l.index})">✕</button>
           </div>
         </div>
-      `).join('')}
+      `;
+      }).join('')}
     </section>
   `).join('');
 }
@@ -222,14 +230,14 @@ document.getElementById('save-link-btn').addEventListener('click', () => {
   localStorage.setItem('notasidd_links', JSON.stringify(links));
   document.getElementById('link-title').value = '';
   document.getElementById('link-url').value = '';
-  renderLinks();
+  renderLinks(true);
   showToast(`Guardado en "${group}"`);
 });
 
 window.deleteLink = (index) => {
   links.splice(index, 1);
   localStorage.setItem('notasidd_links', JSON.stringify(links));
-  renderLinks();
+  renderLinks(false);
 };
 
 // --- Modal para editar enlace y mover de grupo ---
@@ -257,16 +265,19 @@ document.getElementById('link-modal-save').addEventListener('click', () => {
   if (!url) return;
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
 
-  links[editingLinkIndex] = {
-    title: title || url,
-    url,
-    group
-  };
+  links[editingLinkIndex] = { title: title || url, url, group };
   localStorage.setItem('notasidd_links', JSON.stringify(links));
   document.getElementById('link-modal').classList.add('hidden');
   editingLinkIndex = null;
-  renderLinks();
+  renderLinks(false);
   showToast(`Actualizado en "${group}"`);
+});
+
+// --- Cerrar modales tocando el fondo oscuro ---
+document.querySelectorAll('.modal').forEach(modal => {
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.add('hidden');
+  });
 });
 
 // --- Auto-actualizador ---
@@ -379,6 +390,6 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-renderNotes();
-renderLinks();
+renderNotes(true);
+renderLinks(true);
 checkUpdate(false);
