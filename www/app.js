@@ -7,8 +7,9 @@ const VERSION_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_R
 let latestDownloadUrl = '';
 let latestVersionName = '';
 let toastTimer = null;
+let editingLinkIndex = null;
 
-// --- Toast (cartelito de aviso) ---
+// --- Toast ---
 function showToast(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
@@ -80,9 +81,10 @@ window.deleteNote = (index) => {
   renderNotes();
 };
 
-// --- Enlaces de Google con Favicon automático ---
+// --- Enlaces de Google agrupados con Favicon automático ---
 let links = JSON.parse(localStorage.getItem('notasidd_links') || '[]');
 const linksList = document.getElementById('links-list');
+const groupSuggestions = document.getElementById('group-suggestions');
 
 function getFaviconUrl(url) {
   try {
@@ -93,37 +95,76 @@ function getFaviconUrl(url) {
   }
 }
 
+function updateGroupSuggestions() {
+  const uniqueGroups = [...new Set(links.map(l => (l.group || 'General').trim()).filter(Boolean))];
+  groupSuggestions.innerHTML = uniqueGroups
+    .map(g => `<option value="${escapeHtml(g)}"></option>`)
+    .join('');
+}
+
 function renderLinks() {
-  linksList.innerHTML = links.length === 0
-    ? '<p style="color:#93a4b8;text-align:center;font-size:0.86rem;">Todavía no guardaste enlaces.</p>'
-    : links.map((l, i) => `
-      <div class="card link-item">
-        <div class="link-info">
-          <img class="link-icon" src="${getFaviconUrl(l.url)}" alt="icon" onerror="this.style.visibility='hidden'" />
-          <div class="link-text">
-            <h3>${escapeHtml(l.title || 'Enlace')}</h3>
-            <span>${escapeHtml(l.url)}</span>
+  updateGroupSuggestions();
+
+  if (links.length === 0) {
+    linksList.innerHTML = '<p style="color:#93a4b8;text-align:center;font-size:0.86rem;">Todavía no guardaste enlaces.</p>';
+    return;
+  }
+
+  // Agrupar enlaces preservando el índice real en el array
+  const grouped = {};
+  links.forEach((l, index) => {
+    const groupName = (l.group || 'General').trim() || 'General';
+    if (!grouped[groupName]) grouped[groupName] = [];
+    grouped[groupName].push({ ...l, index });
+  });
+
+  linksList.innerHTML = Object.entries(grouped).map(([groupName, items]) => `
+    <section class="group-section">
+      <div class="group-header">
+        <span class="group-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          ${escapeHtml(groupName)}
+        </span>
+        <span class="group-count">${items.length}</span>
+      </div>
+      ${items.map(l => `
+        <div class="card link-item">
+          <div class="link-info">
+            <img class="link-icon" src="${getFaviconUrl(l.url)}" alt="icon" onerror="this.style.visibility='hidden'" />
+            <div class="link-text">
+              <h3>${escapeHtml(l.title || 'Enlace')}</h3>
+              <span>${escapeHtml(l.url)}</span>
+            </div>
+          </div>
+          <div class="link-buttons">
+            <button class="btn-icon" title="Cambiar grupo" onclick="openGroupModal(${l.index})">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+            </button>
+            <a class="btn-primary" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">Entrar</a>
+            <button class="btn-danger" onclick="deleteLink(${l.index})">✕</button>
           </div>
         </div>
-        <div class="link-buttons">
-          <a class="btn-primary" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">Entrar</a>
-          <button class="btn-danger" onclick="deleteLink(${i})">✕</button>
-        </div>
-      </div>
-    `).join('');
+      `).join('')}
+    </section>
+  `).join('');
 }
 
 document.getElementById('save-link-btn').addEventListener('click', () => {
   const title = document.getElementById('link-title').value.trim();
   let url = document.getElementById('link-url').value.trim();
+  const group = document.getElementById('link-group').value.trim() || 'General';
   if (!url) return;
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-  links.unshift({ title: title || url, url });
+  links.unshift({ title: title || url, url, group });
   localStorage.setItem('notasidd_links', JSON.stringify(links));
   document.getElementById('link-title').value = '';
   document.getElementById('link-url').value = '';
   renderLinks();
-  showToast('Enlace guardado');
+  showToast(`Guardado en "${group}"`);
 });
 
 window.deleteLink = (index) => {
@@ -132,7 +173,34 @@ window.deleteLink = (index) => {
   renderLinks();
 };
 
-// --- Auto-actualizador (botón manual + chequeo silencioso al abrir) ---
+// --- Modal para mover enlace de grupo ---
+window.openGroupModal = (index) => {
+  editingLinkIndex = index;
+  const link = links[index];
+  if (!link) return;
+  document.getElementById('group-modal-name').textContent = `Enlace: ${link.title}`;
+  document.getElementById('group-modal-input').value = link.group || 'General';
+  document.getElementById('group-modal').classList.remove('hidden');
+  document.getElementById('group-modal-input').focus();
+};
+
+document.getElementById('group-modal-cancel').addEventListener('click', () => {
+  document.getElementById('group-modal').classList.add('hidden');
+  editingLinkIndex = null;
+});
+
+document.getElementById('group-modal-save').addEventListener('click', () => {
+  if (editingLinkIndex === null || !links[editingLinkIndex]) return;
+  const newGroup = document.getElementById('group-modal-input').value.trim() || 'General';
+  links[editingLinkIndex].group = newGroup;
+  localStorage.setItem('notasidd_links', JSON.stringify(links));
+  document.getElementById('group-modal').classList.add('hidden');
+  editingLinkIndex = null;
+  renderLinks();
+  showToast(`Movido a "${newGroup}"`);
+});
+
+// --- Auto-actualizador ---
 async function checkUpdate(manual = false) {
   const chip = document.getElementById('check-update-btn');
   if (manual && chip) chip.classList.add('spinning');
