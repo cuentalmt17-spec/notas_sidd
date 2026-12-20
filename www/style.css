@@ -1,15 +1,17 @@
 :root {
-  --bg-top: #070b12;
-  --bg-bottom: #0d1522;
-  --glass: rgba(255, 255, 255, 0.045);
-  --glass-strong: rgba(255, 255, 255, 0.08);
-  --glass-border: rgba(255, 255, 255, 0.09);
-  --text: #f0f6fc;
-  --muted: #8b9bb0;
-  --accent: #00d4ff;
-  --accent-soft: rgba(0, 212, 255, 0.14);
-  --danger: #ff5c6c;
-  --danger-soft: rgba(255, 92, 108, 0.12);
+  --bg-top: #070a0f;
+  --bg-bottom: #0c121b;
+  --glass: rgba(255, 255, 255, 0.04);
+  --glass-strong: rgba(255, 255, 255, 0.075);
+  --glass-border: rgba(255, 255, 255, 0.085);
+  --text: #e8eef5;
+  --muted: #8a99ab;
+  /* Celeste apagado, translúcido y minimalista */
+  --accent: #7ec8e3;
+  --accent-soft: rgba(126, 200, 227, 0.14);
+  --accent-border: rgba(126, 200, 227, 0.28);
+  --danger: #e57373;
+  --danger-soft: rgba(229, 115, 115, 0.12);
 }
 
 * {
@@ -23,9 +25,9 @@
 body {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 15% 10%, rgba(0, 212, 255, 0.14), transparent 42%),
-    radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.12), transparent 45%),
-    linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
+    radial-gradient(circle at 12% 8%, rgba(126, 200, 227, 0.1), transparent 45%),
+    radial-gradient(circle at 88% 92%, rgba(100, 125, 175, 0.1), transparent 48%),
+    linear-gradient(165deg, var(--bg-top), var(--bg-bottom));
   color: var(--text);
   padding: 20px 16px 48px;
 }
@@ -39,22 +41,22 @@ header {
 }
 
 header h1 {
-  font-size: 1.55rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--accent);
+  color: var(--text);
 }
 
 #version-badge {
   font-size: 0.72rem;
   font-weight: 500;
-  color: var(--muted);
-  background: var(--glass);
+  color: var(--accent);
+  background: var(--accent-soft);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--accent-border);
 }
 
 /* Tabs */
@@ -63,8 +65,8 @@ header h1 {
   gap: 6px;
   padding: 5px;
   background: var(--glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--glass-border);
   border-radius: 14px;
   margin-bottom: 18px;
@@ -77,8 +79,8 @@ header h1 {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -86,7 +88,7 @@ header h1 {
 .tab-btn.active {
   background: var(--accent-soft);
   color: var(--accent);
-  border-color: rgba(0, 212, 255, 0.28);
+  border-color: var(--accent-border);
 }
 
 .tab-content {
@@ -106,8 +108,8 @@ header h1 {
 /* Tarjetas translúcidas */
 .card {
   background: var(--glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
   padding: 14px;
@@ -124,69 +126,76 @@ header h1 {
 
 input, textarea {
   width: 100%;
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(255, 255, 255, 0.025);
   border: 1px solid var(--glass-border);
   color: var(--text);
   padding: 11px 13px;
   border-radius: 12px;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 input::placeholder, textarea::placeholder {
-  color: rgba(139, 155, 176, 0.65);
+  color: rgba(138, 153, 171, 0.6);
 }
 
 input:focus, textarea:focus {
   outline: none;
-  border-color: rgba(0, 212, 255, 0.55);
-  background: rgba(0, 0, 0, 0.32);
+  border-color: var(--accent-border);
+  background: rgba(255, 255, 255, 0.045);
 }
 
-/* Botones */
+/* Botones estilo vidrio */
 .btn-primary {
-  background: var(--accent);
-  color: #041016;
-  border: none;
+  background: rgba(126, 200, 227, 0.16);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
   padding: 11px 16px;
   border-radius: 12px;
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
   text-align: center;
   text-decoration: none;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.15s ease, transform 0.1s ease;
 }
 
 .btn-primary:active {
-  opacity: 0.85;
+  background: rgba(126, 200, 227, 0.26);
   transform: scale(0.985);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
   background: var(--glass-strong);
-  color: var(--text);
+  color: var(--muted);
   border: 1px solid var(--glass-border);
   padding: 9px 14px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   cursor: pointer;
 }
 
 .btn-danger {
   background: var(--danger-soft);
   color: var(--danger);
-  border: 1px solid rgba(255, 92, 108, 0.28);
+  border: 1px solid rgba(229, 115, 115, 0.22);
   padding: 6px 12px;
   border-radius: 9px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
-/* Notas (con ajuste para textos largos/tokens) */
+/* Notas */
 .note-item h3 {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 600;
   margin-bottom: 6px;
   color: var(--text);
@@ -194,7 +203,7 @@ input:focus, textarea:focus {
 }
 
 .note-item p {
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   line-height: 1.48;
   color: var(--muted);
   white-space: pre-wrap;
@@ -229,7 +238,7 @@ input:focus, textarea:focus {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--glass-border);
   object-fit: contain;
   padding: 4px;
@@ -242,15 +251,15 @@ input:focus, textarea:focus {
 }
 
 .link-text h3 {
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: 0.92rem;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .link-text span {
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   color: var(--muted);
   display: block;
   white-space: nowrap;
@@ -266,17 +275,17 @@ input:focus, textarea:focus {
 
 .link-buttons .btn-primary {
   padding: 7px 12px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   border-radius: 9px;
 }
 
-/* Modal de actualización */
+/* Modal de actualización con progreso */
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(4, 8, 14, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(5, 8, 13, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -284,15 +293,16 @@ input:focus, textarea:focus {
   z-index: 100;
 }
 
-.modal.hidden {
-  display: none;
+.modal.hidden,
+.hidden {
+  display: none !important;
 }
 
 .modal-box {
-  background: rgba(18, 25, 38, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(0, 212, 255, 0.35);
+  background: rgba(16, 22, 32, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--glass-border);
   border-radius: 18px;
   padding: 20px;
   width: 100%;
@@ -302,14 +312,43 @@ input:focus, textarea:focus {
 .modal-box h3 {
   margin-bottom: 8px;
   color: var(--accent);
-  font-size: 1.08rem;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 .modal-box p {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--muted);
   line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.progress-wrap {
   margin-bottom: 16px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+#download-status {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+  text-align: center;
 }
 
 .modal-actions {
