@@ -4,11 +4,14 @@ const GITHUB_REPO = 'notas_sidd';
 const CURRENT_VERSION_CODE = 1; // GitHub Actions actualiza esto automáticamente en cada build
 
 const VERSION_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/version.json`;
+const BIOMETRIC_KEY = 'notasidd_biometric_enabled';
+
 let latestDownloadUrl = '';
 let latestVersionName = '';
 let toastTimer = null;
 let editingNoteIndex = null;
 let editingLinkIndex = null;
+let isAuthInProgress = false;
 
 // --- Toast ---
 function showToast(msg) {
@@ -21,6 +24,109 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
 }
+
+// --- Seguridad / Bloqueo Biométrico ---
+function isBiometricEnabled() {
+  return localStorage.getItem(BIOMETRIC_KEY) === 'true';
+}
+
+function getBiometricPlugin() {
+  const cap = window.Capacitor;
+  if (!cap || !cap.Plugins) return null;
+  return cap.Plugins.BiometricAuth || null;
+}
+
+function updateSecurityUi() {
+  const enabled = isBiometricEnabled();
+  const btn = document.getElementById('security-btn');
+  const toggle = document.getElementById('biometric-toggle');
+  if (btn) btn.classList.toggle('locked', enabled);
+  if (toggle) toggle.checked = enabled;
+}
+
+async function promptBiometricAuth(reason = 'Desbloqueá Notasidd') {
+  const BiometricAuth = getBiometricPlugin();
+  if (!BiometricAuth) {
+    return { ok: false, reason: 'unavailable' };
+  }
+  try {
+    await BiometricAuth.authenticate({
+      reason,
+      cancelTitle: 'Cancelar',
+      allowDeviceCredential: true,
+      iosFallbackTitle: 'Usar código',
+      androidTitle: 'Notasidd',
+      androidSubtitle: reason
+    });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+async function enforceLock() {
+  if (!isBiometricEnabled()) {
+    document.getElementById('lock-screen').classList.add('hidden');
+    return;
+  }
+  const lockScreen = document.getElementById('lock-screen');
+  lockScreen.classList.remove('hidden');
+
+  if (isAuthInProgress) return;
+  isAuthInProgress = true;
+  const result = await promptBiometricAuth('Verificá tu identidad para entrar');
+  isAuthInProgress = false;
+
+  if (result.ok) {
+    lockScreen.classList.add('hidden');
+  }
+}
+
+document.getElementById('unlock-btn').addEventListener('click', () => {
+  enforceLock();
+});
+
+document.getElementById('security-btn').addEventListener('click', () => {
+  updateSecurityUi();
+  document.getElementById('security-modal').classList.remove('hidden');
+});
+
+document.getElementById('security-modal-close').addEventListener('click', () => {
+  document.getElementById('security-modal').classList.add('hidden');
+});
+
+document.getElementById('biometric-toggle').addEventListener('change', async (e) => {
+  const toggle = e.target;
+  const wantEnable = toggle.checked;
+
+  if (wantEnable) {
+    const BiometricAuth = getBiometricPlugin();
+    if (!BiometricAuth) {
+      toggle.checked = false;
+      showToast('Disponible solo en la app Android');
+      return;
+    }
+    const result = await promptBiometricAuth('Confirmá tu huella para activar el bloqueo');
+    if (result.ok) {
+      localStorage.setItem(BIOMETRIC_KEY, 'true');
+      showToast('Bloqueo con huella activado');
+    } else {
+      toggle.checked = false;
+      showToast('No se pudo activar el bloqueo');
+    }
+  } else {
+    localStorage.setItem(BIOMETRIC_KEY, 'false');
+    showToast('Bloqueo desactivado');
+  }
+  updateSecurityUi();
+});
+
+// Volver a pedir huella al regresar a la app después de minimizarla
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && isBiometricEnabled()) {
+    enforceLock();
+  }
+});
 
 // --- Tabs con transición fluida ---
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -280,7 +386,7 @@ document.querySelectorAll('.modal').forEach(modal => {
   });
 });
 
-// --- Auto-actualizador 100% dentro de la app (Capacitor Nativo) ---
+// --- Auto-actualizador 100% dentro de la app ---
 async function checkUpdate(manual = false) {
   const chip = document.getElementById('check-update-btn');
   if (manual && chip) chip.classList.add('spinning');
@@ -332,7 +438,6 @@ document.getElementById('update-download-btn').addEventListener('click', async (
   const Filesystem = cap && cap.Plugins ? cap.Plugins.Filesystem : null;
   const FileOpener = cap && cap.Plugins ? cap.Plugins.FileOpener : null;
 
-  // Descarga nativa dentro de la app (sin abrir el navegador)
   if (Filesystem && typeof Filesystem.downloadFile === 'function') {
     let progressHandle = null;
     try {
@@ -382,7 +487,6 @@ document.getElementById('update-download-btn').addEventListener('click', async (
       if (progressHandle && typeof progressHandle.remove === 'function') {
         await progressHandle.remove();
       }
-      console.error('Error descarga nativa:', err);
       status.textContent = 'No se pudo descargar dentro de la app.';
       fill.style.width = '0%';
       btn.disabled = false;
@@ -391,12 +495,10 @@ document.getElementById('update-download-btn').addEventListener('click', async (
     }
   }
 
-  // Fallback solo si se prueba en PC/navegador web (no APK)
-  status.textContent = 'Descargando...';
-  fill.style.width = '100%';
+  status.textContent = 'Instalador nativo solo disponible en el APK.';
+  fill.style.width = '0%';
   btn.disabled = false;
   btn.textContent = 'Descargar';
-  showToast('Instalador nativo solo disponible en el APK');
 });
 
 document.getElementById('update-later').addEventListener('click', () => {
@@ -411,6 +513,8 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+updateSecurityUi();
 renderNotes(true);
 renderLinks(true);
+enforceLock();
 checkUpdate(false);
