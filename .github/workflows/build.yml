@@ -53,6 +53,13 @@ jobs:
           if [ -f resources/icon.png ]; then npx @capacitor/assets generate --android; fi
           npx cap sync android
 
+      - name: Agregar permiso para instalar APKs desde la app
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "REQUEST_INSTALL_PACKAGES" "$MANIFEST"; then
+            sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" \/>/' "$MANIFEST"
+          fi
+
       - name: Configurar versión en Gradle
         run: |
           sed -i "s/versionCode [0-9]\+/versionCode $NEW_CODE/" android/app/build.gradle
