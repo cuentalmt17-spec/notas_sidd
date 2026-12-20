@@ -11,7 +11,6 @@
   --accent-border: rgba(56, 189, 248, 0.36);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
-  /* Curvas suaves tipo app nativa */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -41,6 +40,71 @@ body {
   overflow-x: hidden;
 }
 
+/* Pantalla de bloqueo biométrico */
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 45%),
+    linear-gradient(160deg, rgba(7, 12, 20, 0.96), rgba(13, 22, 36, 0.98));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  transition: opacity 0.25s var(--ease-out), visibility 0.25s linear;
+}
+
+.lock-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex !important;
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 320px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  padding: 28px 22px;
+  text-align: center;
+}
+
+.lock-icon-wrap {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+
+.lock-card h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.lock-card p {
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-bottom: 20px;
+}
+
+.lock-btn {
+  width: 100%;
+}
+
+/* Header */
 header {
   display: flex;
   justify-content: space-between;
@@ -54,6 +118,39 @@ header h1 {
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text);
+}
+
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-chip {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+  will-change: transform;
+}
+
+.icon-chip.locked {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.icon-chip:active {
+  transform: scale(0.92);
 }
 
 .update-chip {
@@ -88,7 +185,84 @@ header h1 {
   to { transform: rotate(360deg); }
 }
 
-/* Tabs fluidas con indicador suave */
+/* Switch de seguridad */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+
+.toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-info strong {
+  font-size: 0.92rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.toggle-info small {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  transition: background 0.22s var(--ease-out), border-color 0.22s var(--ease-out);
+}
+
+.slider::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.22s var(--ease-spring), background 0.22s ease;
+}
+
+.switch input:checked + .slider {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.switch input:checked + .slider::before {
+  transform: translate(18px, -50%);
+  background: var(--accent);
+}
+
+/* Tabs */
 .tabs {
   position: relative;
   display: flex;
@@ -144,17 +318,11 @@ header h1 {
 }
 
 @keyframes tabEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-/* Tarjetas translúcidas optimizadas para scroll fluido */
+/* Tarjetas */
 .card {
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid var(--glass-border);
@@ -180,14 +348,8 @@ header h1 {
 }
 
 @keyframes cardEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 input, textarea {
@@ -216,7 +378,7 @@ input:focus, textarea:focus {
   background: rgba(0, 0, 0, 0.34);
 }
 
-/* Chips translúcidos para elegir grupos */
+/* Chips translúcidos */
 .group-chips {
   display: flex;
   flex-wrap: wrap;
@@ -249,7 +411,7 @@ input:focus, textarea:focus {
   border-color: var(--accent-border);
 }
 
-/* Botones con respuesta táctil inmediata */
+/* Botones */
 button, .btn-primary {
   will-change: transform;
 }
@@ -474,7 +636,7 @@ button, .btn-primary {
   border-radius: 9px;
 }
 
-/* Toast fluido */
+/* Toast */
 .toast {
   position: fixed;
   left: 50%;
@@ -489,23 +651,17 @@ button, .btn-primary {
   border-radius: 999px;
   font-size: 0.84rem;
   font-weight: 500;
-  z-index: 200;
+  z-index: 600;
   white-space: nowrap;
   animation: toastPop 0.26s var(--ease-spring) both;
 }
 
 @keyframes toastPop {
-  from {
-    opacity: 0;
-    transform: translate3d(-50%, 14px, 0) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(1);
-  }
+  from { opacity: 0; transform: translate3d(-50%, 14px, 0) scale(0.94); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
 }
 
-/* Modales con animación de entrada y salida suave */
+/* Modales */
 .modal {
   position: fixed;
   inset: 0;
@@ -524,13 +680,6 @@ button, .btn-primary {
 .modal.hidden {
   opacity: 0;
   pointer-events: none;
-}
-
-.hidden {
-  display: none !important;
-}
-
-.modal.hidden {
   display: flex !important;
   visibility: hidden;
   transition: opacity 0.2s var(--ease-out), visibility 0.2s linear;
@@ -538,6 +687,10 @@ button, .btn-primary {
 
 .modal:not(.hidden) {
   visibility: visible;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .modal-box {
