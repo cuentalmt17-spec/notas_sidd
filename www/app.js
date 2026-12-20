@@ -7,6 +7,7 @@ const VERSION_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_R
 let latestDownloadUrl = '';
 let latestVersionName = '';
 let toastTimer = null;
+let editingNoteIndex = null;
 let editingLinkIndex = null;
 
 // --- Toast ---
@@ -39,6 +40,7 @@ function renderNotes() {
         <h3>${escapeHtml(n.title || 'Sin título')}</h3>
         <p>${escapeHtml(n.body)}</p>
         <div class="item-actions">
+          <button class="btn-edit" onclick="openNoteModal(${i})">Editar</button>
           <button class="btn-copy" onclick="copyNote(${i})">Copiar</button>
           <button class="btn-danger" onclick="deleteNote(${i})">Borrar</button>
         </div>
@@ -56,6 +58,35 @@ document.getElementById('save-note-btn').addEventListener('click', () => {
   document.getElementById('note-body').value = '';
   renderNotes();
   showToast('Nota guardada');
+});
+
+window.openNoteModal = (index) => {
+  editingNoteIndex = index;
+  const note = notes[index];
+  if (!note) return;
+  document.getElementById('note-modal-title').value = note.title || '';
+  document.getElementById('note-modal-body').value = note.body || '';
+  document.getElementById('note-modal').classList.remove('hidden');
+  document.getElementById('note-modal-body').focus();
+};
+
+document.getElementById('note-modal-cancel').addEventListener('click', () => {
+  document.getElementById('note-modal').classList.add('hidden');
+  editingNoteIndex = null;
+});
+
+document.getElementById('note-modal-save').addEventListener('click', () => {
+  if (editingNoteIndex === null || !notes[editingNoteIndex]) return;
+  const title = document.getElementById('note-modal-title').value.trim();
+  const body = document.getElementById('note-modal-body').value.trim();
+  if (!title && !body) return;
+  notes[editingNoteIndex].title = title;
+  notes[editingNoteIndex].body = body;
+  localStorage.setItem('notasidd_notes', JSON.stringify(notes));
+  document.getElementById('note-modal').classList.add('hidden');
+  editingNoteIndex = null;
+  renderNotes();
+  showToast('Nota actualizada');
 });
 
 window.copyNote = async (index) => {
@@ -81,10 +112,9 @@ window.deleteNote = (index) => {
   renderNotes();
 };
 
-// --- Enlaces de Google agrupados con Favicon automático ---
+// --- Enlaces agrupados con Favicon automático ---
 let links = JSON.parse(localStorage.getItem('notasidd_links') || '[]');
 const linksList = document.getElementById('links-list');
-const groupSuggestions = document.getElementById('group-suggestions');
 
 function getFaviconUrl(url) {
   try {
@@ -95,22 +125,50 @@ function getFaviconUrl(url) {
   }
 }
 
-function updateGroupSuggestions() {
-  const uniqueGroups = [...new Set(links.map(l => (l.group || 'General').trim()).filter(Boolean))];
-  groupSuggestions.innerHTML = uniqueGroups
-    .map(g => `<option value="${escapeHtml(g)}"></option>`)
-    .join('');
+function getUniqueGroups() {
+  const groups = links
+    .map(l => (l.group || 'General').trim() || 'General');
+  return [...new Set(groups)];
 }
 
+function renderGroupChips(containerId, inputId) {
+  const container = document.getElementById(containerId);
+  const input = document.getElementById(inputId);
+  if (!container || !input) return;
+
+  const groups = getUniqueGroups();
+  const current = input.value.trim().toLowerCase();
+
+  container.innerHTML = groups.map(g => `
+    <button type="button" class="group-chip ${g.toLowerCase() === current ? 'active' : ''}" data-group="${escapeHtml(g)}">
+      ${escapeHtml(g)}
+    </button>
+  `).join('');
+
+  container.querySelectorAll('.group-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      input.value = chip.dataset.group;
+      renderGroupChips(containerId, inputId);
+    });
+  });
+}
+
+document.getElementById('link-group').addEventListener('input', () => {
+  renderGroupChips('form-group-chips', 'link-group');
+});
+
+document.getElementById('link-modal-group').addEventListener('input', () => {
+  renderGroupChips('modal-group-chips', 'link-modal-group');
+});
+
 function renderLinks() {
-  updateGroupSuggestions();
+  renderGroupChips('form-group-chips', 'link-group');
 
   if (links.length === 0) {
     linksList.innerHTML = '<p style="color:#93a4b8;text-align:center;font-size:0.86rem;">Todavía no guardaste enlaces.</p>';
     return;
   }
 
-  // Agrupar enlaces preservando el índice real en el array
   const grouped = {};
   links.forEach((l, index) => {
     const groupName = (l.group || 'General').trim() || 'General';
@@ -122,7 +180,7 @@ function renderLinks() {
     <section class="group-section">
       <div class="group-header">
         <span class="group-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
           </svg>
           ${escapeHtml(groupName)}
@@ -139,9 +197,10 @@ function renderLinks() {
             </div>
           </div>
           <div class="link-buttons">
-            <button class="btn-icon" title="Cambiar grupo" onclick="openGroupModal(${l.index})">
+            <button class="btn-icon" title="Editar enlace" onclick="openLinkModal(${l.index})">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
               </svg>
             </button>
             <a class="btn-primary" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">Entrar</a>
@@ -173,31 +232,41 @@ window.deleteLink = (index) => {
   renderLinks();
 };
 
-// --- Modal para mover enlace de grupo ---
-window.openGroupModal = (index) => {
+// --- Modal para editar enlace y mover de grupo ---
+window.openLinkModal = (index) => {
   editingLinkIndex = index;
   const link = links[index];
   if (!link) return;
-  document.getElementById('group-modal-name').textContent = `Enlace: ${link.title}`;
-  document.getElementById('group-modal-input').value = link.group || 'General';
-  document.getElementById('group-modal').classList.remove('hidden');
-  document.getElementById('group-modal-input').focus();
+  document.getElementById('link-modal-title').value = link.title || '';
+  document.getElementById('link-modal-url').value = link.url || '';
+  document.getElementById('link-modal-group').value = link.group || 'General';
+  renderGroupChips('modal-group-chips', 'link-modal-group');
+  document.getElementById('link-modal').classList.remove('hidden');
 };
 
-document.getElementById('group-modal-cancel').addEventListener('click', () => {
-  document.getElementById('group-modal').classList.add('hidden');
+document.getElementById('link-modal-cancel').addEventListener('click', () => {
+  document.getElementById('link-modal').classList.add('hidden');
   editingLinkIndex = null;
 });
 
-document.getElementById('group-modal-save').addEventListener('click', () => {
+document.getElementById('link-modal-save').addEventListener('click', () => {
   if (editingLinkIndex === null || !links[editingLinkIndex]) return;
-  const newGroup = document.getElementById('group-modal-input').value.trim() || 'General';
-  links[editingLinkIndex].group = newGroup;
+  const title = document.getElementById('link-modal-title').value.trim();
+  let url = document.getElementById('link-modal-url').value.trim();
+  const group = document.getElementById('link-modal-group').value.trim() || 'General';
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+  links[editingLinkIndex] = {
+    title: title || url,
+    url,
+    group
+  };
   localStorage.setItem('notasidd_links', JSON.stringify(links));
-  document.getElementById('group-modal').classList.add('hidden');
+  document.getElementById('link-modal').classList.add('hidden');
   editingLinkIndex = null;
   renderLinks();
-  showToast(`Movido a "${newGroup}"`);
+  showToast(`Actualizado en "${group}"`);
 });
 
 // --- Auto-actualizador ---
