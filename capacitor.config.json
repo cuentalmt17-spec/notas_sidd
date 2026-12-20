@@ -1,0 +1,6 @@
+{
+  "appId": "com.sidd.notasidd",
+  "appName": "Notasidd",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
