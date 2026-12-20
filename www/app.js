@@ -6,6 +6,16 @@ const CURRENT_VERSION_CODE = 1; // GitHub Actions actualiza esto automáticament
 const VERSION_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/version.json`;
 let latestDownloadUrl = '';
 let latestVersionName = '';
+let toastTimer = null;
+
+// --- Toast (cartelito de aviso) ---
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+}
 
 // --- Tabs ---
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -22,12 +32,13 @@ const notesList = document.getElementById('notes-list');
 
 function renderNotes() {
   notesList.innerHTML = notes.length === 0
-    ? '<p style="color:#8a99ab;text-align:center;font-size:0.86rem;">Todavía no hay notas.</p>'
+    ? '<p style="color:#93a4b8;text-align:center;font-size:0.86rem;">Todavía no hay notas.</p>'
     : notes.map((n, i) => `
       <div class="card note-item">
         <h3>${escapeHtml(n.title || 'Sin título')}</h3>
         <p>${escapeHtml(n.body)}</p>
         <div class="item-actions">
+          <button class="btn-copy" onclick="copyNote(${i})">Copiar</button>
           <button class="btn-danger" onclick="deleteNote(${i})">Borrar</button>
         </div>
       </div>
@@ -43,7 +54,25 @@ document.getElementById('save-note-btn').addEventListener('click', () => {
   document.getElementById('note-title').value = '';
   document.getElementById('note-body').value = '';
   renderNotes();
+  showToast('Nota guardada');
 });
+
+window.copyNote = async (index) => {
+  const text = notes[index]?.body || notes[index]?.title || '';
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Copiado al portapapeles');
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+    showToast('Copiado al portapapeles');
+  }
+};
 
 window.deleteNote = (index) => {
   notes.splice(index, 1);
@@ -66,7 +95,7 @@ function getFaviconUrl(url) {
 
 function renderLinks() {
   linksList.innerHTML = links.length === 0
-    ? '<p style="color:#8a99ab;text-align:center;font-size:0.86rem;">Todavía no guardaste enlaces.</p>'
+    ? '<p style="color:#93a4b8;text-align:center;font-size:0.86rem;">Todavía no guardaste enlaces.</p>'
     : links.map((l, i) => `
       <div class="card link-item">
         <div class="link-info">
@@ -94,6 +123,7 @@ document.getElementById('save-link-btn').addEventListener('click', () => {
   document.getElementById('link-title').value = '';
   document.getElementById('link-url').value = '';
   renderLinks();
+  showToast('Enlace guardado');
 });
 
 window.deleteLink = (index) => {
@@ -102,23 +132,39 @@ window.deleteLink = (index) => {
   renderLinks();
 };
 
-// --- Auto-actualizador con descarga y progreso en la app ---
-async function checkUpdate() {
+// --- Auto-actualizador (botón manual + chequeo silencioso al abrir) ---
+async function checkUpdate(manual = false) {
+  const chip = document.getElementById('check-update-btn');
+  if (manual && chip) chip.classList.add('spinning');
+
   try {
     const res = await fetch(`${VERSION_URL}?t=${Date.now()}`);
-    if (!res.ok) return;
+    if (!res.ok) throw new Error('Error de red');
     const data = await res.json();
+
     if (data.versionCode > CURRENT_VERSION_CODE) {
       latestDownloadUrl = data.downloadUrl;
       latestVersionName = data.versionName || String(data.versionCode);
       document.getElementById('update-text').textContent =
         `Versión ${data.versionName} (build ${data.versionCode}) lista para descargar.`;
+      document.getElementById('download-progress-wrap').classList.add('hidden');
+      const dlBtn = document.getElementById('update-download-btn');
+      dlBtn.disabled = false;
+      dlBtn.textContent = 'Descargar';
       document.getElementById('update-modal').classList.remove('hidden');
+    } else if (manual) {
+      showToast('Ya tenés la última versión');
     }
   } catch (e) {
-    console.log('Sin conexión para comprobar actualizaciones');
+    if (manual) showToast('Sin conexión para comprobar');
+  } finally {
+    if (chip) chip.classList.remove('spinning');
   }
 }
+
+document.getElementById('check-update-btn').addEventListener('click', () => {
+  checkUpdate(true);
+});
 
 document.getElementById('update-download-btn').addEventListener('click', async () => {
   if (!latestDownloadUrl) return;
@@ -139,10 +185,7 @@ document.getElementById('update-download-btn').addEventListener('click', async (
 
     const total = parseInt(response.headers.get('content-length') || '0', 10);
     const reader = response.body ? response.body.getReader() : null;
-
-    if (!reader) {
-      throw new Error('Sin stream');
-    }
+    if (!reader) throw new Error('Sin stream');
 
     const chunks = [];
     let received = 0;
@@ -179,7 +222,6 @@ document.getElementById('update-download-btn').addEventListener('click', async (
 
     btn.textContent = 'Listo';
   } catch (e) {
-    // Fallback si WebView/CORS bloquea el fetch directo al APK de GitHub
     status.textContent = 'Iniciando descarga en el dispositivo...';
     fill.style.width = '100%';
     window.location.href = latestDownloadUrl;
@@ -202,4 +244,4 @@ function escapeHtml(str) {
 
 renderNotes();
 renderLinks();
-checkUpdate();
+checkUpdate(false);
