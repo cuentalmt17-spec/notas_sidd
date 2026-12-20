@@ -1,5 +1,5 @@
 // ⚙️ CONFIGURACIÓN (cambiá TU_USUARIO por tu usuario de GitHub)
-const GITHUB_USER = 'TU_USUARIO';
+const GITHUB_USER = 'cuentalmt17-spec;
 const GITHUB_REPO = 'Notasidd';
 const CURRENT_VERSION_CODE = 1; // GitHub Actions puede actualizar esto automáticamente en cada build
 
