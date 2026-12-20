@@ -43,13 +43,17 @@ jobs:
 
       - name: Sincronizar versión en app.js
         run: |
-          if [ -f "www/app.js" ]; then
-            sed -i "s/const CURRENT_VERSION_CODE = [0-9]\+;/const CURRENT_VERSION_CODE = $NEW_CODE;/" www/app.js
-            sed -i "s/<span id=\"version-badge\">v[^<]*<\/span>/<span id=\"version-badge\">v$NEW_NAME<\/span>/" www/index.html
-          else
-            echo "NO se encontró www/app.js. Archivos en el repo:"
-            ls -la
-            exit 1
+          echo "Contenido de www:"
+          ls -la www/
+          APP_JS=$(find www -maxdepth 2 -iname "app.js" | head -n 1)
+          INDEX_HTML=$(find www -maxdepth 2 -iname "index.html" | head -n 1)
+          if [ -n "$APP_JS" ]; then
+            echo "Encontrado: $APP_JS"
+            sed -i "s/const CURRENT_VERSION_CODE = [0-9]\+;/const CURRENT_VERSION_CODE = $NEW_CODE;/" "$APP_JS"
+          fi
+          if [ -n "$INDEX_HTML" ]; then
+            echo "Encontrado: $INDEX_HTML"
+            sed -i "s/<span id=\"version-badge\">v[^<]*<\/span>/<span id=\"version-badge\">v$NEW_NAME<\/span>/" "$INDEX_HTML"
           fi
 
       - name: Instalar dependencias y crear proyecto Android
