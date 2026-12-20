@@ -6,7 +6,6 @@
   --glass-border: rgba(255, 255, 255, 0.1);
   --text: #f0f6fc;
   --muted: #93a4b8;
-  /* Celeste vivo pero elegante y translúcido */
   --accent: #38bdf8;
   --accent-soft: rgba(56, 189, 248, 0.16);
   --accent-border: rgba(56, 189, 248, 0.36);
@@ -216,18 +215,30 @@ input:focus, textarea:focus {
   cursor: pointer;
 }
 
+.btn-icon {
+  background: var(--glass-strong);
+  color: var(--muted);
+  border: 1px solid var(--glass-border);
+  padding: 6px 9px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .btn-danger {
   background: var(--danger-soft);
   color: var(--danger);
   border: 1px solid rgba(248, 113, 113, 0.28);
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 9px;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-/* Notas (límite de 3 líneas para textos largos) */
+/* Notas */
 .note-item h3 {
   font-size: 0.98rem;
   font-weight: 600;
@@ -254,6 +265,38 @@ input:focus, textarea:focus {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Grupos de enlaces */
+.group-section {
+  margin-bottom: 18px;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 8px;
+}
+
+.group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.group-count {
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 /* Enlaces */
@@ -307,12 +350,12 @@ input:focus, textarea:focus {
 
 .link-buttons {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .link-buttons .btn-primary {
-  padding: 7px 12px;
+  padding: 7px 11px;
   font-size: 0.8rem;
   border-radius: 9px;
 }
@@ -323,7 +366,7 @@ input:focus, textarea:focus {
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);
-  background: rgba(15, 23, 36, 0.9);
+  background: rgba(15, 23, 36, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--accent-border);
@@ -337,7 +380,7 @@ input:focus, textarea:focus {
   animation: fadeIn 0.2s ease;
 }
 
-/* Modal de actualización con progreso */
+/* Modales */
 .modal {
   position: fixed;
   inset: 0;
@@ -357,7 +400,7 @@ input:focus, textarea:focus {
 }
 
 .modal-box {
-  background: rgba(16, 24, 36, 0.84);
+  background: rgba(16, 24, 36, 0.88);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border: 1px solid var(--accent-border);
