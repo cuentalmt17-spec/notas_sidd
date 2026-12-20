@@ -148,13 +148,18 @@ header h1 {
 
 input, textarea {
   width: 100%;
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(0, 0, 0, 0.24);
   border: 1px solid var(--glass-border);
   color: var(--text);
   padding: 11px 13px;
   border-radius: 12px;
   font-size: 0.92rem;
+  line-height: 1.45;
   transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+textarea {
+  resize: vertical;
 }
 
 input::placeholder, textarea::placeholder {
@@ -164,7 +169,37 @@ input::placeholder, textarea::placeholder {
 input:focus, textarea:focus {
   outline: none;
   border-color: var(--accent-border);
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(0, 0, 0, 0.34);
+}
+
+/* Chips translúcidos para elegir grupos (reemplaza el datalist feo) */
+.group-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group-chips:empty {
+  display: none;
+}
+
+.group-chip {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  border: 1px solid var(--glass-border);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.group-chip.active,
+.group-chip:active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
 }
 
 /* Botones */
@@ -212,6 +247,17 @@ input:focus, textarea:focus {
   border-radius: 9px;
   font-size: 0.78rem;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-edit {
+  background: var(--glass-strong);
+  color: var(--text);
+  border: 1px solid var(--glass-border);
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -267,35 +313,38 @@ input:focus, textarea:focus {
   gap: 8px;
 }
 
-/* Grupos de enlaces */
+/* Grupos de enlaces (más limpios y minimalistas) */
 .group-section {
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .group-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 8px;
+  padding: 0 4px 10px;
 }
 
 .group-title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.82rem;
+  gap: 8px;
+  font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.group-title svg {
   color: var(--accent);
-  text-transform: uppercase;
 }
 
 .group-count {
   font-size: 0.72rem;
+  font-weight: 500;
   color: var(--muted);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
 }
 
@@ -384,13 +433,13 @@ input:focus, textarea:focus {
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(5, 9, 15, 0.72);
+  background: rgba(5, 9, 15, 0.74);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 18px;
   z-index: 100;
 }
 
@@ -400,7 +449,7 @@ input:focus, textarea:focus {
 }
 
 .modal-box {
-  background: rgba(16, 24, 36, 0.88);
+  background: rgba(14, 21, 33, 0.92);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border: 1px solid var(--accent-border);
@@ -408,10 +457,19 @@ input:focus, textarea:focus {
   padding: 20px;
   width: 100%;
   max-width: 340px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.modal-box-wide {
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .modal-box h3 {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   color: var(--accent);
   font-size: 1.08rem;
   font-weight: 600;
@@ -421,7 +479,15 @@ input:focus, textarea:focus {
   font-size: 0.86rem;
   color: var(--muted);
   line-height: 1.45;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
+}
+
+.field-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+  margin-bottom: -4px;
 }
 
 .progress-wrap {
@@ -456,4 +522,5 @@ input:focus, textarea:focus {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  margin-top: 6px;
 }
