@@ -11,6 +11,9 @@
   --accent-border: rgba(56, 189, 248, 0.36);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
+  /* Curvas suaves tipo app nativa */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -21,14 +24,21 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
 body {
   min-height: 100vh;
   background:
     radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.18), transparent 44%),
     radial-gradient(circle at 88% 92%, rgba(99, 102, 241, 0.14), transparent 46%),
     linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
+  background-attachment: fixed;
   color: var(--text);
-  padding: 20px 16px 48px;
+  padding: 20px 16px 52px;
+  overflow-x: hidden;
 }
 
 header {
@@ -54,22 +64,23 @@ header h1 {
   font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   padding: 7px 12px;
   border-radius: 999px;
   border: 1px solid var(--accent-border);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: transform 0.18s var(--ease-out), background 0.18s ease;
+  will-change: transform;
 }
 
 .update-chip:active {
   background: rgba(56, 189, 248, 0.28);
-  transform: scale(0.96);
+  transform: scale(0.94);
 }
 
 .update-chip.spinning svg {
-  animation: spin 0.9s linear infinite;
+  animation: spin 0.85s linear infinite;
 }
 
 @keyframes spin {
@@ -77,14 +88,15 @@ header h1 {
   to { transform: rotate(360deg); }
 }
 
-/* Tabs */
+/* Tabs fluidas con indicador suave */
 .tabs {
+  position: relative;
   display: flex;
   gap: 6px;
   padding: 5px;
   background: var(--glass);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--glass-border);
   border-radius: 14px;
   margin-bottom: 18px;
@@ -104,7 +116,16 @@ header h1 {
   font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    color 0.22s var(--ease-out),
+    background 0.22s var(--ease-out),
+    border-color 0.22s var(--ease-out),
+    transform 0.15s var(--ease-out);
+  will-change: transform;
+}
+
+.tab-btn:active {
+  transform: scale(0.96);
 }
 
 .tab-btn.active {
@@ -115,35 +136,58 @@ header h1 {
 
 .tab-content {
   display: none;
-  animation: fadeIn 0.2s ease;
 }
 
 .tab-content.active {
   display: block;
+  animation: tabEnter 0.28s var(--ease-spring) both;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
-/* Tarjetas translúcidas */
+/* Tarjetas translúcidas optimizadas para scroll fluido */
 .card {
-  background: var(--glass);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.055);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
   padding: 14px;
   margin-bottom: 12px;
   overflow: hidden;
+  transition: transform 0.2s var(--ease-out), background 0.2s ease, border-color 0.2s ease;
+  will-change: transform;
 }
 
 .form-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-bottom: 20px;
+}
+
+.card-enter {
+  animation: cardEnter 0.3s var(--ease-spring) both;
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 input, textarea {
@@ -155,7 +199,7 @@ input, textarea {
   border-radius: 12px;
   font-size: 0.92rem;
   line-height: 1.45;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }
 
 textarea {
@@ -172,7 +216,7 @@ input:focus, textarea:focus {
   background: rgba(0, 0, 0, 0.34);
 }
 
-/* Chips translúcidos para elegir grupos (reemplaza el datalist feo) */
+/* Chips translúcidos para elegir grupos */
 .group-chips {
   display: flex;
   flex-wrap: wrap;
@@ -192,17 +236,24 @@ input:focus, textarea:focus {
   font-size: 0.78rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.14s var(--ease-out), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
-.group-chip.active,
 .group-chip:active {
+  transform: scale(0.94);
+}
+
+.group-chip.active {
   background: var(--accent-soft);
   color: var(--accent);
   border-color: var(--accent-border);
 }
 
-/* Botones */
+/* Botones con respuesta táctil inmediata */
+button, .btn-primary {
+  will-change: transform;
+}
+
 .btn-primary {
   background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(56, 189, 248, 0.16));
   color: var(--accent);
@@ -214,19 +265,33 @@ input:focus, textarea:focus {
   cursor: pointer;
   text-align: center;
   text-decoration: none;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: transform 0.15s var(--ease-out), background 0.18s ease, opacity 0.18s ease;
 }
 
 .btn-primary:active {
   background: rgba(56, 189, 248, 0.36);
-  transform: scale(0.985);
+  transform: scale(0.96);
 }
 
 .btn-primary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.btn-secondary,
+.btn-copy,
+.btn-edit,
+.btn-icon,
+.btn-danger {
+  transition: transform 0.14s var(--ease-out), background 0.16s ease;
+}
+
+.btn-secondary:active,
+.btn-copy:active,
+.btn-edit:active,
+.btn-icon:active,
+.btn-danger:active {
+  transform: scale(0.93);
 }
 
 .btn-secondary {
@@ -313,7 +378,7 @@ input:focus, textarea:focus {
   gap: 8px;
 }
 
-/* Grupos de enlaces (más limpios y minimalistas) */
+/* Grupos de enlaces */
 .group-section {
   margin-bottom: 20px;
 }
@@ -409,15 +474,15 @@ input:focus, textarea:focus {
   border-radius: 9px;
 }
 
-/* Toast */
+/* Toast fluido */
 .toast {
   position: fixed;
   left: 50%;
   bottom: 24px;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 0, 0);
   background: rgba(15, 23, 36, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--accent-border);
   color: var(--text);
   padding: 10px 18px;
@@ -426,32 +491,57 @@ input:focus, textarea:focus {
   font-weight: 500;
   z-index: 200;
   white-space: nowrap;
-  animation: fadeIn 0.2s ease;
+  animation: toastPop 0.26s var(--ease-spring) both;
 }
 
-/* Modales */
+@keyframes toastPop {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 14px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+/* Modales con animación de entrada y salida suave */
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(5, 9, 15, 0.74);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(5, 9, 15, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 18px;
   z-index: 100;
+  opacity: 1;
+  transition: opacity 0.22s var(--ease-out);
 }
 
-.modal.hidden,
+.modal.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .hidden {
   display: none !important;
 }
 
+.modal.hidden {
+  display: flex !important;
+  visibility: hidden;
+  transition: opacity 0.2s var(--ease-out), visibility 0.2s linear;
+}
+
+.modal:not(.hidden) {
+  visibility: visible;
+}
+
 .modal-box {
-  background: rgba(14, 21, 33, 0.92);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  background: rgba(14, 21, 33, 0.94);
   border: 1px solid var(--accent-border);
   border-radius: 18px;
   padding: 20px;
@@ -459,6 +549,14 @@ input:focus, textarea:focus {
   max-width: 340px;
   max-height: 88vh;
   overflow-y: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 0.26s var(--ease-spring), opacity 0.2s var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.modal.hidden .modal-box {
+  transform: translate3d(0, 18px, 0) scale(0.95);
+  opacity: 0;
 }
 
 .modal-box-wide {
@@ -508,7 +606,7 @@ input:focus, textarea:focus {
   height: 100%;
   border-radius: 999px;
   background: var(--accent);
-  transition: width 0.2s ease;
+  transition: width 0.22s var(--ease-out);
 }
 
 #download-status {
