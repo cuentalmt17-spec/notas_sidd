@@ -16,7 +16,7 @@ function showToast(msg) {
   toast.textContent = msg;
   toast.classList.remove('hidden');
   toast.style.animation = 'none';
-  void toast.offsetWidth; // Reinicia animación limpia
+  void toast.offsetWidth;
   toast.style.animation = '';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
@@ -280,7 +280,7 @@ document.querySelectorAll('.modal').forEach(modal => {
   });
 });
 
-// --- Auto-actualizador ---
+// --- Auto-actualizador 100% dentro de la app (Capacitor Nativo) ---
 async function checkUpdate(manual = false) {
   const chip = document.getElementById('check-update-btn');
   if (manual && chip) chip.classList.add('spinning');
@@ -324,58 +324,79 @@ document.getElementById('update-download-btn').addEventListener('click', async (
   btn.disabled = true;
   btn.textContent = 'Descargando...';
   wrap.classList.remove('hidden');
-  status.textContent = 'Conectando...';
+  status.textContent = 'Iniciando descarga en la app...';
   fill.style.width = '5%';
 
-  try {
-    const response = await fetch(latestDownloadUrl);
-    if (!response.ok) throw new Error('Error de red');
+  const fileName = `Notasidd-${latestVersionName}.apk`;
+  const cap = window.Capacitor;
+  const Filesystem = cap && cap.Plugins ? cap.Plugins.Filesystem : null;
+  const FileOpener = cap && cap.Plugins ? cap.Plugins.FileOpener : null;
 
-    const total = parseInt(response.headers.get('content-length') || '0', 10);
-    const reader = response.body ? response.body.getReader() : null;
-    if (!reader) throw new Error('Sin stream');
-
-    const chunks = [];
-    let received = 0;
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.length;
-
-      if (total > 0) {
-        const pct = Math.min(100, Math.round((received / total) * 100));
-        fill.style.width = `${pct}%`;
-        status.textContent = `Descargando... ${pct}%`;
-      } else {
-        const mb = (received / (1024 * 1024)).toFixed(1);
-        fill.style.width = '65%';
-        status.textContent = `Descargando... ${mb} MB`;
+  // Descarga nativa dentro de la app (sin abrir el navegador)
+  if (Filesystem && typeof Filesystem.downloadFile === 'function') {
+    let progressHandle = null;
+    try {
+      if (typeof Filesystem.addListener === 'function') {
+        progressHandle = await Filesystem.addListener('progress', (prog) => {
+          if (prog.contentLength > 0) {
+            const pct = Math.min(100, Math.round((prog.bytes / prog.contentLength) * 100));
+            fill.style.width = `${pct}%`;
+            status.textContent = `Descargando... ${pct}%`;
+          } else {
+            const mb = (prog.bytes / (1024 * 1024)).toFixed(1);
+            fill.style.width = '65%';
+            status.textContent = `Descargando... ${mb} MB`;
+          }
+        });
       }
+
+      const result = await Filesystem.downloadFile({
+        path: fileName,
+        url: latestDownloadUrl,
+        directory: 'CACHE',
+        progress: true
+      });
+
+      if (progressHandle && typeof progressHandle.remove === 'function') {
+        await progressHandle.remove();
+      }
+
+      fill.style.width = '100%';
+      status.textContent = 'Descarga completa. Abriendo instalador...';
+      btn.textContent = 'Instalando...';
+
+      if (FileOpener && typeof FileOpener.open === 'function') {
+        await FileOpener.open({
+          filePath: result.path,
+          contentType: 'application/vnd.android.package-archive',
+          openWithDefault: true
+        });
+        btn.disabled = false;
+        btn.textContent = 'Instalar de nuevo';
+      } else {
+        status.textContent = 'APK guardado en caché de la app.';
+        btn.textContent = 'Listo';
+      }
+      return;
+    } catch (err) {
+      if (progressHandle && typeof progressHandle.remove === 'function') {
+        await progressHandle.remove();
+      }
+      console.error('Error descarga nativa:', err);
+      status.textContent = 'No se pudo descargar dentro de la app.';
+      fill.style.width = '0%';
+      btn.disabled = false;
+      btn.textContent = 'Reintentar';
+      return;
     }
-
-    fill.style.width = '100%';
-    status.textContent = 'Descarga completa. Abriendo archivo...';
-
-    const blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' });
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = `Notasidd-${latestVersionName}.apk`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-
-    btn.textContent = 'Listo';
-  } catch (e) {
-    status.textContent = 'Iniciando descarga en el dispositivo...';
-    fill.style.width = '100%';
-    window.location.href = latestDownloadUrl;
-    btn.disabled = false;
-    btn.textContent = 'Reintentar';
   }
+
+  // Fallback solo si se prueba en PC/navegador web (no APK)
+  status.textContent = 'Descargando...';
+  fill.style.width = '100%';
+  btn.disabled = false;
+  btn.textContent = 'Descargar';
+  showToast('Instalador nativo solo disponible en el APK');
 });
 
 document.getElementById('update-later').addEventListener('click', () => {
